@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quran Verse Display</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        select, button {
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        select {
+            cursor: pointer;
+            outline: none;
+        }
+
+        select:hover, select:focus {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .verse-display {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            min-height: 200px;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .arabic-text {
+            font-size: 2em;
+            line-height: 2;
+            text-align: right;
+            direction: rtl;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-family: 'Traditional Arabic', 'Noto Naskh Arabic', serif;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .english-text {
+            font-size: 1.2em;
+            line-height: 1.8;
+            color: #555;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .verse-info {
+            text-align: center;
+            color: #888;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            padding: 10px;
+            background: linear-gradient(135deg, #667eea20, #764ba220);
+            border-radius: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.2em;
+            padding: 40px;
+        }
+
+        .loading::after {
+            content: '';
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .initial-message {
+            text-align: center;
+            color: #888;
+            font-size: 1.1em;
+            padding: 40px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #999;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📖 Quran Verse Display</h1>
+        <p class="subtitle">Select a Surah and verse to read in Arabic and English</p>
+        
+        <div class="controls">
+            <select id="surahSelect">
+                <option value="">Select a Surah...</option>
+            </select>
+            
+            <select id="verseSelect" disabled>
+                <option value="">Select a verse...</option>
+            </select>
+            
+            <button id="displayBtn" onclick="displayVerse()" disabled>Display Verse</button>
+        </div>
+        
+        <div id="verseDisplay" class="verse-display">
+            <div class="initial-message">
+                Welcome! Please select a Surah and verse above to begin reading.
+            </div>
+        </div>
+
+        <div class="footer">
+            Powered by Alquran Cloud API - Py-TeX - TexT
+        </div>
+    </div>
+
+    <script>
+        const surahList = [
+            {number: 1, name: "Al-Fatihah", verses: 7},
+            {number: 2, name: "Al-Baqarah", verses: 286},
+            {number: 3, name: "Ali 'Imran", verses: 200},
+            {number: 4, name: "An-Nisa", verses: 176},
+            {number: 5, name: "Al-Ma'idah", verses: 120},
+            {number: 6, name: "Al-An'am", verses: 165},
+            {number: 7, name: "Al-A'raf", verses: 206},
+            {number: 8, name: "Al-Anfal", verses: 75},
+            {number: 9, name: "At-Tawbah", verses: 129},
+            {number: 10, name: "Yunus", verses: 109},
+            {number: 11, name: "Hud", verses: 123},
+            {number: 12, name: "Yusuf", verses: 111},
+            {number: 13, name: "Ar-Ra'd", verses: 43},
+            {number: 14, name: "Ibrahim", verses: 52},
+            {number: 15, name: "Al-Hijr", verses: 99},
+            {number: 16, name: "An-Nahl", verses: 128},
+            {number: 17, name: "Al-Isra", verses: 111},
+            {number: 18, name: "Al-Kahf", verses: 110},
+            {number: 19, name: "Maryam", verses: 98},
+            {number: 20, name: "Ta-Ha", verses: 135},
+            {number: 21, name: "Al-Anbya", verses: 112},
+            {number: 22, name: "Al-Hajj", verses: 78},
+            {number: 23, name: "Al-Mu'minun", verses: 118},
+            {number: 24, name: "An-Nur", verses: 64},
+            {number: 25, name: "Al-Furqan", verses: 77},
+            {number: 26, name: "Ash-Shu'ara", verses: 227},
+            {number: 27, name: "An-Naml", verses: 93},
+            {number: 28, name: "Al-Qasas", verses: 88},
+            {number: 29, name: "Al-'Ankabut", verses: 69},
+            {number: 30, name: "Ar-Rum", verses: 60},
+            {number: 31, name: "Luqman", verses: 34},
+            {number: 32, name: "As-Sajdah", verses: 30},
+            {number: 33, name: "Al-Ahzab", verses: 73},
+            {number: 34, name: "Saba", verses: 54},
+            {number: 35, name: "Fatir", verses: 45},
+            {number: 36, name: "Ya-Sin", verses: 83},
+            {number: 37, name: "As-Saffat", verses: 182},
+            {number: 38, name: "Sad", verses: 88},
+            {number: 39, name: "Az-Zumar", verses: 75},
+            {number: 40, name: "Ghafir", verses: 85},
+            {number: 41, name: "Fussilat", verses: 54},
+            {number: 42, name: "Ash-Shuraa", verses: 53},
+            {number: 43, name: "Az-Zukhruf", verses: 89},
+            {number: 44, name: "Ad-Dukhan", verses: 59},
+            {number: 45, name: "Al-Jathiyah", verses: 37},
+            {number: 46, name: "Al-Ahqaf", verses: 35},
+            {number: 47, name: "Muhammad", verses: 38},
+            {number: 48, name: "Al-Fath", verses: 29},
+            {number: 49, name: "Al-Hujurat", verses: 18},
+            {number: 50, name: "Qaf", verses: 45},
+            {number: 51, name: "Adh-Dhariyat", verses: 60},
+            {number: 52, name: "At-Tur", verses: 49},
+            {number: 53, name: "An-Najm", verses: 62},
+            {number: 54, name: "Al-Qamar", verses: 55},
+            {number: 55, name: "Ar-Rahman", verses: 78},
+            {number: 56, name: "Al-Waqi'ah", verses: 96},
+            {number: 57, name: "Al-Hadid", verses: 29},
+            {number: 58, name: "Al-Mujadila", verses: 22},
+            {number: 59, name: "Al-Hashr", verses: 24},
+            {number: 60, name: "Al-Mumtahanah", verses: 13},
+            {number: 61, name: "As-Saf", verses: 14},
+            {number: 62, name: "Al-Jumu'ah", verses: 11},
+            {number: 63, name: "Al-Munafiqun", verses: 11},
+            {number: 64, name: "At-Taghabun", verses: 18},
+            {number: 65, name: "At-Talaq", verses: 12},
+            {number: 66, name: "At-Tahrim", verses: 12},
+            {number: 67, name: "Al-Mulk", verses: 30},
+            {number: 68, name: "Al-Qalam", verses: 52},
+            {number: 69, name: "Al-Haqqah", verses: 52},
+            {number: 70, name: "Al-Ma'arij", verses: 44},
+            {number: 71, name: "Nuh", verses: 28},
+            {number: 72, name: "Al-Jinn", verses: 28},
+            {number: 73, name: "Al-Muzzammil", verses: 20},
+            {number: 74, name: "Al-Muddaththir", verses: 56},
+            {number: 75, name: "Al-Qiyamah", verses: 40},
+            {number: 76, name: "Al-Insan", verses: 31},
+            {number: 77, name: "Al-Mursalat", verses: 50},
+            {number: 78, name: "An-Naba", verses: 40},
+            {number: 79, name: "An-Nazi'at", verses: 46},
+            {number: 80, name: "'Abasa", verses: 42},
+            {number: 81, name: "At-Takwir", verses: 29},
+            {number: 82, name: "Al-Infitar", verses: 19},
+            {number: 83, name: "Al-Mutaffifin", verses: 36},
+            {number: 84, name: "Al-Inshiqaq", verses: 25},
+            {number: 85, name: "Al-Buruj", verses: 22},
+            {number: 86, name: "At-Tariq", verses: 17},
+            {number: 87, name: "Al-A'la", verses: 19},
+            {number: 88, name: "Al-Ghashiyah", verses: 26},
+            {number: 89, name: "Al-Fajr", verses: 30},
+            {number: 90, name: "Al-Balad", verses: 20},
+            {number: 91, name: "Ash-Shams", verses: 15},
+            {number: 92, name: "Al-Layl", verses: 21},
+            {number: 93, name: "Ad-Duhaa", verses: 11},
+            {number: 94, name: "Ash-Sharh", verses: 8},
+            {number: 95, name: "At-Tin", verses: 8},
+            {number: 96, name: "Al-'Alaq", verses: 19},
+            {number: 97, name: "Al-Qadr", verses: 5},
+            {number: 98, name: "Al-Bayyinah", verses: 8},
+            {number: 99, name: "Az-Zalzalah", verses: 8},
+            {number: 100, name: "Al-'Adiyat", verses: 11},
+            {number: 101, name: "Al-Qari'ah", verses: 11},
+            {number: 102, name: "At-Takathur", verses: 8},
+            {number: 103, name: "Al-'Asr", verses: 3},
+            {number: 104, name: "Al-Humazah", verses: 9},
+            {number: 105, name: "Al-Fil", verses: 5},
+            {number: 106, name: "Quraysh", verses: 4},
+            {number: 107, name: "Al-Ma'un", verses: 7},
+            {number: 108, name: "Al-Kawthar", verses: 3},
+            {number: 109, name: "Al-Kafirun", verses: 6},
+            {number: 110, name: "An-Nasr", verses: 3},
+            {number: 111, name: "Al-Masad", verses: 5},
+            {number: 112, name: "Al-Ikhlas", verses: 4},
+            {number: 113, name: "Al-Falaq", verses: 5},
+            {number: 114, name: "An-Nas", verses: 6}
+        ];
+
+        // Initialize Surah dropdown
+        const surahSelect = document.getElementById('surahSelect');
+        const verseSelect = document.getElementById('verseSelect');
+        const displayBtn = document.getElementById('displayBtn');
+
+        surahList.forEach(surah => {
+            const option = document.createElement('option');
+            option.value = surah.number;
+            option.textContent = `${surah.number}. ${surah.name}`;
+            surahSelect.appendChild(option);
+        });
+
+        // Handle Surah selection
+        surahSelect.addEventListener('change', function() {
+            const selectedSurah = surahList.find(s => s.number == this.value);
+            
+            // Clear and populate verse dropdown
+            verseSelect.innerHTML = '<option value="">Select a verse...</option>';
+            verseSelect.disabled = !selectedSurah;
+            displayBtn.disabled = true;
+            
+            if (selectedSurah) {
+                for (let i = 1; i <= selectedSurah.verses; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = `Verse ${i}`;
+                    verseSelect.appendChild(option);
+                }
+            }
+        });
+
+        // Handle Verse selection
+        verseSelect.addEventListener('change', function() {
+            displayBtn.disabled = !this.value;
+        });
+
+        async function displayVerse() {
+            const surahNumber = surahSelect.value;
+            const verseNumber = verseSelect.value;
+            const verseDisplay = document.getElementById('verseDisplay');
+            
+            if (!surahNumber || !verseNumber) {
+                verseDisplay.innerHTML = '<div class="error">Please select both a Surah and a verse.</div>';
+                return;
+            }
+            
+            verseDisplay.innerHTML = '<div class="loading">Loading verse</div>';
+            
+            try {
+                // Fetch Arabic text
+                const arabicResponse = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNumber}:${verseNumber}`);
+                const arabicData = await arabicResponse.json();
+                
+                // Fetch English translation
+                const englishResponse = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNumber}:${verseNumber}/en.sahih`);
+                const englishData = await englishResponse.json();
+                
+                if (arabicData.status === 'OK' && englishData.status === 'OK') {
+                    const selectedSurah = surahList.find(s => s.number == surahNumber);
+                    
+                    verseDisplay.innerHTML = `
+                        <div class="verse-info">
+                            <strong>${selectedSurah.name}</strong> - Verse ${verseNumber}
+                        </div>
+                        <div class="arabic-text">
+                            ${arabicData.data.text}
+                        </div>
+                        <div class="english-text">
+                            ${englishData.data.text}
+                        </div>
+                    `;
+                } else {
+                    throw new Error('Failed to fetch verse data');
+                }
+            } catch (error) {
+                verseDisplay.innerHTML = `
+                    <div class="error">
+                        Error loading verse. Please check your internet connection and try again.
+                    </div>
+                `;
+                console.error('Error:', error);
+            }
+        }
+
+        // Allow Enter key to display verse
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !displayBtn.disabled) {
+                displayVerse();
+            }
+        });
+    </script>
+</body>
+</html>
